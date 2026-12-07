@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Form Cuti &amp; Izin</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1f4;--ink:#14213d;--muted:#5b6678;--line:#cfd6df;--accent:#ffc20e}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+header{background:var(--ink);color:#fff;padding:16px 20px;display:flex;align-items:center;gap:16px;border-bottom:4px solid var(--accent)}
+header img{height:52px;max-width:140px;object-fit:contain;background:#fff;border-radius:6px;padding:4px}
+header h1{margin:0;font:700 clamp(24px,5vw,36px)/1.1 "Barlow Condensed",sans-serif}
+header p{margin:4px 0 0;color:#c5cddb}
+main{max-width:520px;margin:0 auto;padding:20px}
+section{background:#fff;border:1px solid var(--line);border-radius:6px;padding:20px}
+label{display:block;font-weight:600;margin:14px 0 4px}label:first-child{margin-top:0}
+input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff;color:inherit}
+textarea{min-height:96px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid #2b6cff;outline-offset:2px}
+.row{display:flex;gap:12px}.row>div{flex:1;min-width:0}.row label{margin-top:14px}
+#tot{margin:10px 0 0;color:var(--muted);font-weight:600}
+.go{margin-top:18px;width:100%;padding:14px;border:0;border-radius:6px;background:var(--ink);color:#fff;font:600 16px Barlow,"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;cursor:pointer}
+.go:disabled{opacity:.45;cursor:not-allowed}
+#msg{margin-top:12px;padding:10px 12px;border-radius:6px}
+.ok{background:#e3f4ec;color:#145c3a}.err{background:#f8e6e7;color:#8f2226}
+</style>
+</head>
+<body>
+<header>
+  <!-- Upload file logo ke GitHub dengan nama logo.png (satu folder dengan file ini) -->
+  <img src="logo.png" alt="Logo perusahaan" onerror="this.remove()">
+  <div><h1>Form Cuti &amp; Izin</h1><p>Isi data pengajuan cuti atau izin.</p></div>
+</header>
+<main>
+  <form id="f"><section>
+    <label for="nama">Namamu nak</label>
+    <input id="nama" required maxlength="80" autocomplete="name">
+    <label for="jenis">Jenis cutinya</label>
+    <select id="jenis" required></select>
+    <div class="row">
+      <div><label for="mulai">Tanggal mulai</label><input id="mulai" type="date" required></div>
+      <div><label for="selesai">Tanggal selesai</label><input id="selesai" type="date" required></div>
+    </div>
+    <p id="tot"></p>
+    <label for="alasan">Alasan cuti</label>
+    <textarea id="alasan" required maxlength="300"></textarea>
+    <button class="go" id="btn">Kirim pengajuan</button>
+    <div id="msg" hidden role="status"></div>
+  </section></form>
+</main>
+
+<script>
+// Ganti dengan URL Web App yang SAMA dengan di lembur.html (satu Apps Script melayani dua website)
+const API_URL = "https://script.google.com/macros/s/AKfycbzze2jUfaNokJjI3ek69k-AQK4D0L55nXFuEifmGvBtlUfKqKP63mftQF3lo7Qyysi-/exec";
+const JENIS_CUTI = ["Cuti Saldo 调休", "Cuti Duka 丧假", "Cuti Menikah 婚假", "Cuti Sakit 病假", "Cuti Berbayar 带薪假", "Cuti Tahunan 年假"];
+
+const $ = id => document.getElementById(id);
+const say = (t, c) => { const m = $("msg"); m.textContent = t; m.className = c || ""; m.hidden = !t; };
+const pad = n => String(n).padStart(2, "0");
+const n = new Date();
+const today = n.getFullYear() + "-" + pad(n.getMonth() + 1) + "-" + pad(n.getDate());
+
+const sel = $("jenis");
+const o0 = document.createElement("option"); o0.value = ""; o0.textContent = "Pilih jenis cuti…"; sel.appendChild(o0);
+JENIS_CUTI.forEach(v => { const o = document.createElement("option"); o.value = o.textContent = v; sel.appendChild(o); });
+
+const utc = s => { const p = s.split("-").map(Number); return Date.UTC(p[0], p[1] - 1, p[2]); };
+function hitung() {
+  const a = $("mulai").value, b = $("selesai").value;
+  if (!a || !b) { $("tot").textContent = ""; return; }
+  const hari = Math.round((utc(b) - utc(a)) / 86400000) + 1;
+  $("tot").textContent = hari > 0 ? "Jumlah hari: " + hari + " hari" : "Tanggal selesai harus sama atau setelah tanggal mulai.";
+}
+$("mulai").value = $("selesai").value = today; $("selesai").min = today;
+$("mulai").onchange = () => {
+  $("selesai").min = $("mulai").value;
+  if (!$("selesai").value || $("selesai").value < $("mulai").value) $("selesai").value = $("mulai").value;
+  hitung();
+};
+$("selesai").onchange = hitung;
+hitung();
+
+$("f").onsubmit = async e => {
+  e.preventDefault();
+  if (API_URL.includes("PASTE_URL")) return say("URL Web App belum diisi di file ini. Hubungi admin.", "err");
+  $("btn").disabled = true; say("Mengirim pengajuan…", "ok");
+  try {
+    const r = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" }, // text/plain agar tidak kena preflight CORS
+      body: JSON.stringify({ form: "cuti", nama: $("nama").value.trim(), jenis: $("jenis").value, mulai: $("mulai").value, selesai: $("selesai").value, alasan: $("alasan").value.trim() })
+    });
+    const res = await r.json();
+    if (res.ok) {
+      say("Berhasil! Pengajuan " + $("jenis").value + " selama " + res.hari + " hari tercatat untuk " + $("nama").value.trim() + ".", "ok");
+      $("f").reset(); $("mulai").value = $("selesai").value = today; hitung();
+    } else say(res.error || "Gagal menyimpan.", "err");
+  } catch (err) {
+    say("Tidak bisa terhubung ke server. Pastikan akses Web App diatur ke Anyone, lalu coba lagi.", "err");
+  }
+  $("btn").disabled = false;
+};
+</script>
+</body>
+</html>
